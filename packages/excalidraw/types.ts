@@ -207,6 +207,8 @@ export type StaticCanvasAppState = Readonly<
     hoveredElementIds: AppState["hoveredElementIds"];
     // Cropping
     croppingElementId: AppState["croppingElementId"];
+    // Table editing
+    selectedTableCells: AppState["selectedTableCells"];
   }
 >;
 
@@ -231,6 +233,9 @@ export type InteractiveCanvasAppState = Readonly<
     // Cropping
     isCropping: AppState["isCropping"];
     croppingElementId: AppState["croppingElementId"];
+    // Table editing
+    editingTableCell: AppState["editingTableCell"];
+    selectedTableCells: AppState["selectedTableCells"];
     // Search matches
     searchMatches: AppState["searchMatches"];
     activeLockedId: AppState["activeLockedId"];
@@ -429,6 +434,17 @@ export interface AppState {
   /** image cropping */
   isCropping: boolean;
   croppingElementId: ExcalidrawElement["id"] | null;
+
+  /** table editing */
+  editingTableCell: {
+    elementId: ExcalidrawElement["id"];
+    row: number;
+    column: number;
+  } | null;
+  selectedTableCells: {
+    elementId: ExcalidrawElement["id"];
+    cells: readonly { row: number; column: number }[];
+  } | null;
 
   /** null if no search matches found / search closed */
   searchMatches: Readonly<{

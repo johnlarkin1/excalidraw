@@ -143,7 +143,13 @@ export type ActionName =
   | "wrapSelectionInFrame"
   | "toggleLassoTool"
   | "toggleShapeSwitch"
-  | "togglePolygon";
+  | "togglePolygon"
+  | "insertRowAbove"
+  | "insertRowBelow"
+  | "insertColumnLeft"
+  | "insertColumnRight"
+  | "deleteRow"
+  | "deleteColumn";
 
 export type PanelComponentProps = {
   elements: readonly ExcalidrawElement[];

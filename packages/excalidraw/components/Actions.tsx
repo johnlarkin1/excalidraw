@@ -150,6 +150,9 @@ export const SelectedShapeActions = ({
     targetElements.length === 1 &&
     isImageElement(targetElements[0]);
 
+  const showTableActions =
+    targetElements.length === 1 && targetElements[0].type === "table";
+
   const showAlignActions =
     !isSingleElementBoundContainer && alignActionsPredicate(appState, app);
 
@@ -273,6 +276,19 @@ export const SelectedShapeActions = ({
             {showLinkIcon && renderAction("hyperlink")}
             {showCropEditorAction && renderAction("cropEditor")}
             {showLineEditorAction && renderAction("toggleLinearEditor")}
+          </div>
+        </fieldset>
+      )}
+      {!isEditingTextOrNewElement && showTableActions && (
+        <fieldset>
+          <legend>{t("labels.table")}</legend>
+          <div className="buttonList">
+            {renderAction("insertRowAbove")}
+            {renderAction("insertRowBelow")}
+            {renderAction("insertColumnLeft")}
+            {renderAction("insertColumnRight")}
+            {renderAction("deleteRow")}
+            {renderAction("deleteColumn")}
           </div>
         </fieldset>
       )}

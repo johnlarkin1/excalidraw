@@ -1021,8 +1021,6 @@ export const renderElement = (
       break;
     }
     case "table": {
-      // TODO implement table rendering (Phase 1 - basic table)
-      // For now, render as a rectangle with grid lines to indicate it's a table
       const tableElement = element as ExcalidrawTableElement;
       
       context.save();
@@ -1039,6 +1037,36 @@ export const renderElement = (
       // Fill table background
       if (tableElement.backgroundColor !== "transparent") {
         context.fillRect(0, 0, tableElement.width, tableElement.height);
+      }
+      
+      // Draw selected cells background
+      if (appState.selectedTableCells && appState.selectedTableCells.elementId === tableElement.id) {
+        context.save();
+        context.fillStyle = appState.theme === "dark" ? "rgba(0, 123, 255, 0.15)" : "rgba(0, 123, 255, 0.1)";
+        
+        for (const cell of appState.selectedTableCells.cells) {
+          if (cell.row < tableElement.rows && cell.column < tableElement.columns) {
+            // Calculate cell position
+            let cellX = 0;
+            for (let c = 0; c < cell.column; c++) {
+              cellX += tableElement.columnWidths[c];
+            }
+            
+            let cellY = 0;
+            for (let r = 0; r < cell.row; r++) {
+              cellY += tableElement.rowHeights[r];
+            }
+            
+            // Fill selected cell
+            context.fillRect(
+              cellX,
+              cellY,
+              tableElement.columnWidths[cell.column],
+              tableElement.rowHeights[cell.row],
+            );
+          }
+        }
+        context.restore();
       }
       
       // Draw outer border
@@ -1061,6 +1089,37 @@ export const renderElement = (
         context.moveTo(0, yOffset);
         context.lineTo(tableElement.width, yOffset);
         context.stroke();
+      }
+      
+      // Draw selected cell borders (stronger highlight)
+      if (appState.selectedTableCells && appState.selectedTableCells.elementId === tableElement.id) {
+        context.save();
+        context.strokeStyle = appState.theme === "dark" ? "#007bff" : "#0056b3";
+        context.lineWidth = 2;
+        
+        for (const cell of appState.selectedTableCells.cells) {
+          if (cell.row < tableElement.rows && cell.column < tableElement.columns) {
+            // Calculate cell position
+            let cellX = 0;
+            for (let c = 0; c < cell.column; c++) {
+              cellX += tableElement.columnWidths[c];
+            }
+            
+            let cellY = 0;
+            for (let r = 0; r < cell.row; r++) {
+              cellY += tableElement.rowHeights[r];
+            }
+            
+            // Draw selected cell border
+            context.strokeRect(
+              cellX,
+              cellY,
+              tableElement.columnWidths[cell.column],
+              tableElement.rowHeights[cell.row],
+            );
+          }
+        }
+        context.restore();
       }
       
       context.restore();

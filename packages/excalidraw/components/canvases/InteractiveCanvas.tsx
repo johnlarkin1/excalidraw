@@ -212,6 +212,8 @@ const getRelevantAppStateProps = (
   editingTextElement: appState.editingTextElement,
   isCropping: appState.isCropping,
   croppingElementId: appState.croppingElementId,
+  editingTableCell: appState.editingTableCell,
+  selectedTableCells: appState.selectedTableCells,
   searchMatches: appState.searchMatches,
   activeLockedId: appState.activeLockedId,
 });

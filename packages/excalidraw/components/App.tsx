@@ -260,6 +260,7 @@ import type {
   MagicGenerationData,
   ExcalidrawArrowElement,
   ExcalidrawElbowArrowElement,
+  ExcalidrawTableElement,
 } from "@excalidraw/element/types";
 
 import type { Mutable, ValueOf } from "@excalidraw/common/utility-types";
@@ -295,6 +296,12 @@ import {
   actionToggleLinearEditor,
   actionToggleObjectsSnapMode,
   actionToggleCropEditor,
+  actionInsertRowAbove,
+  actionInsertRowBelow,
+  actionInsertColumnLeft,
+  actionInsertColumnRight,
+  actionDeleteRow,
+  actionDeleteColumn,
 } from "../actions";
 import { actionWrapTextInContainer } from "../actions/actionBoundText";
 import { actionToggleHandTool, zoomToFit } from "../actions/actionCanvas";
@@ -409,6 +416,7 @@ import LayerUI from "./LayerUI";
 import { ElementCanvasButton } from "./MagicButton";
 import { SVGLayer } from "./SVGLayer";
 import { searchItemInFocusAtom } from "./SearchMenu";
+import { TableCellEditor } from "./TableCellEditor";
 import { isSidebarDockedAtom } from "./Sidebar/Sidebar";
 import { StaticCanvas, InteractiveCanvas } from "./canvases";
 import NewElementCanvas from "./canvases/NewElementCanvas";
@@ -1828,6 +1836,41 @@ class App extends React.Component<AppProps, AppState> {
                         )}
                         {showShapeSwitchPanel && (
                           <ConvertElementTypePopup app={this} />
+                        )}
+                        {this.state.editingTableCell && (
+                          <TableCellEditor
+                            app={this}
+                            element={
+                              this.scene.getElement(
+                                this.state.editingTableCell.elementId,
+                              ) as ExcalidrawTableElement
+                            }
+                            row={this.state.editingTableCell.row}
+                            column={this.state.editingTableCell.column}
+                            onSubmit={(content) => {
+                              const tableElement = this.scene.getElement(
+                                this.state.editingTableCell!.elementId,
+                              ) as ExcalidrawTableElement;
+                              
+                              const newCells = tableElement.cells.map((row, rowIndex) =>
+                                row.map((cell, colIndex) =>
+                                  rowIndex === this.state.editingTableCell!.row &&
+                                  colIndex === this.state.editingTableCell!.column
+                                    ? { ...cell, content }
+                                    : cell,
+                                ),
+                              );
+                              
+                              this.scene.mutateElement(tableElement, {
+                                cells: newCells,
+                              });
+                              
+                              this.setState({ editingTableCell: null });
+                            }}
+                            onCancel={() => {
+                              this.setState({ editingTableCell: null });
+                            }}
+                          />
                         )}
                       </ExcalidrawActionManagerContext.Provider>
                       {this.renderEmbeddables()}
@@ -4088,6 +4131,47 @@ class App extends React.Component<AppProps, AppState> {
           return;
         }
 
+        // Handle table navigation
+        if (
+          selectedElements.length === 1 &&
+          selectedElements[0].type === "table" &&
+          !this.state.editingTableCell
+        ) {
+          const tableElement = selectedElements[0] as ExcalidrawTableElement;
+          
+          if (event.key === KEYS.ENTER) {
+            // Enter cell editing mode on Enter key
+            this.setState({
+              editingTableCell: {
+                elementId: tableElement.id,
+                row: 0,
+                column: 0,
+              },
+            });
+            return;
+          }
+          
+          // Tab to navigate between cells when table is selected
+          if (event.key === KEYS.TAB) {
+            event.preventDefault();
+            event.stopPropagation();
+            
+            const totalCells = tableElement.rows * tableElement.columns;
+            const currentIndex = event.shiftKey ? totalCells - 1 : 0;
+            const row = Math.floor(currentIndex / tableElement.columns);
+            const column = currentIndex % tableElement.columns;
+            
+            this.setState({
+              editingTableCell: {
+                elementId: tableElement.id,
+                row,
+                column,
+              },
+            });
+            return;
+          }
+        }
+
         // Shape switching
         if (event.key === KEYS.ESCAPE) {
           this.updateEditorAtom(convertElementTypePopupAtom, null);
@@ -5084,6 +5168,54 @@ class App extends React.Component<AppProps, AppState> {
     return null;
   }
 
+  private getTableCellAtPosition(
+    tableElement: ExcalidrawTableElement,
+    x: number,
+    y: number,
+  ): { row: number; column: number } | null {
+    // Check if point is within table bounds
+    if (
+      x < tableElement.x ||
+      x > tableElement.x + tableElement.width ||
+      y < tableElement.y ||
+      y > tableElement.y + tableElement.height
+    ) {
+      return null;
+    }
+
+    // Calculate which cell was clicked
+    let currentX = tableElement.x;
+    let currentY = tableElement.y;
+    let column = -1;
+    let row = -1;
+
+    // Find column
+    for (let c = 0; c < tableElement.columns; c++) {
+      const columnWidth = tableElement.columnWidths[c];
+      if (x >= currentX && x <= currentX + columnWidth) {
+        column = c;
+        break;
+      }
+      currentX += columnWidth;
+    }
+
+    // Find row
+    for (let r = 0; r < tableElement.rows; r++) {
+      const rowHeight = tableElement.rowHeights[r];
+      if (y >= currentY && y <= currentY + rowHeight) {
+        row = r;
+        break;
+      }
+      currentY += rowHeight;
+    }
+
+    if (row >= 0 && column >= 0) {
+      return { row, column };
+    }
+
+    return null;
+  }
+
   // NOTE: Hot path for hit testing, so avoid unnecessary computations
   private getElementsAtPosition(
     x: number,
@@ -5509,6 +5641,23 @@ class App extends React.Component<AppProps, AppState> {
           selectedLinearElement.id &&
         isLineElement(selectedLinearElement)
       ) {
+        return;
+      }
+    }
+
+    // Handle table cell editing
+    if (selectedElements.length === 1 && selectedElements[0].type === "table") {
+      const tableElement = selectedElements[0] as ExcalidrawTableElement;
+      const cellPosition = this.getTableCellAtPosition(tableElement, sceneX, sceneY);
+      
+      if (cellPosition) {
+        this.setState({
+          editingTableCell: {
+            elementId: tableElement.id,
+            row: cellPosition.row,
+            column: cellPosition.column,
+          },
+        });
         return;
       }
     }
@@ -7217,6 +7366,77 @@ class App extends React.Component<AppProps, AppState> {
         pointerDownState.hit.allHitElements = unlockedHitElements;
 
         const hitElement = pointerDownState.hit.element;
+        
+        // Handle table cell selection
+        if (hitElement && hitElement.type === "table") {
+          const tableElement = hitElement as ExcalidrawTableElement;
+          const cellPosition = this.getTableCellAtPosition(
+            tableElement,
+            pointerDownState.origin.x,
+            pointerDownState.origin.y,
+          );
+          
+          if (cellPosition && this.state.selectedElementIds[tableElement.id]) {
+            // Table is selected and we clicked on a cell
+            if (event.shiftKey && this.state.selectedTableCells?.elementId === tableElement.id) {
+              // Range selection with Shift - select range from first selected cell to clicked cell
+              const firstCell = this.state.selectedTableCells.cells[0];
+              if (firstCell) {
+                const minRow = Math.min(firstCell.row, cellPosition.row);
+                const maxRow = Math.max(firstCell.row, cellPosition.row);
+                const minCol = Math.min(firstCell.column, cellPosition.column);
+                const maxCol = Math.max(firstCell.column, cellPosition.column);
+                
+                const rangeCells = [];
+                for (let row = minRow; row <= maxRow; row++) {
+                  for (let col = minCol; col <= maxCol; col++) {
+                    rangeCells.push({ row, column: col });
+                  }
+                }
+                
+                this.setState({
+                  selectedTableCells: {
+                    elementId: tableElement.id,
+                    cells: rangeCells,
+                  },
+                });
+              }
+            } else if (event.ctrlKey || event.metaKey) {
+              // Multi-select cells with Ctrl/Cmd
+              const currentSelection = this.state.selectedTableCells;
+              const newCells = currentSelection?.elementId === tableElement.id 
+                ? currentSelection.cells.some(cell => 
+                    cell.row === cellPosition.row && cell.column === cellPosition.column
+                  )
+                  ? currentSelection.cells.filter(cell => 
+                      !(cell.row === cellPosition.row && cell.column === cellPosition.column)
+                    ) // Remove cell if already selected
+                  : [...currentSelection.cells, cellPosition] // Add cell
+                : [cellPosition]; // Start new selection
+              
+              this.setState({
+                selectedTableCells: newCells.length > 0 ? {
+                  elementId: tableElement.id,
+                  cells: newCells,
+                } : null,
+              });
+            } else {
+              // Single cell selection
+              this.setState({
+                selectedTableCells: {
+                  elementId: tableElement.id,
+                  cells: [cellPosition],
+                },
+              });
+            }
+          } else if (this.state.selectedTableCells?.elementId === tableElement.id) {
+            // Clicked on table but not on a cell, clear cell selection
+            this.setState({ selectedTableCells: null });
+          }
+        } else if (this.state.selectedTableCells && (!hitElement || hitElement.id !== this.state.selectedTableCells.elementId)) {
+          // Clicked outside table or on different element, clear cell selection
+          this.setState({ selectedTableCells: null });
+        }
         const someHitElementIsSelected =
           pointerDownState.hit.allHitElements.some((element) =>
             this.isASelectedElement(element),
@@ -10944,6 +11164,15 @@ class App extends React.Component<AppProps, AppState> {
       CONTEXT_MENU_SEPARATOR,
       actionDuplicateSelection,
       actionToggleElementLock,
+      CONTEXT_MENU_SEPARATOR,
+      // Table actions
+      actionInsertRowAbove,
+      actionInsertRowBelow,
+      actionInsertColumnLeft,
+      actionInsertColumnRight,
+      CONTEXT_MENU_SEPARATOR,
+      actionDeleteRow,
+      actionDeleteColumn,
       CONTEXT_MENU_SEPARATOR,
       actionDeleteSelected,
     ];

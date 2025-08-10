@@ -52,6 +52,7 @@ import {
   hasBoundTextElement,
   isMagicFrameElement,
   isImageElement,
+  isTableElement,
 } from "./typeChecks";
 import { getContainingFrame } from "./frame";
 import { getCornerRadius } from "./utils";
@@ -66,6 +67,7 @@ import type {
   ExcalidrawImageElement,
   ExcalidrawTextElementWithContainer,
   ExcalidrawFrameLikeElement,
+  ExcalidrawTableElement,
   NonDeletedSceneElementsMap,
   ElementsMap,
 } from "./types";
@@ -111,6 +113,8 @@ const getCanvasPadding = (element: ExcalidrawElement) => {
         return 40;
       }
       return 20;
+    case "table":
+      return 10;
     default:
       return 20;
   }
@@ -1014,6 +1018,52 @@ export const renderElement = (
         // reset
         context.imageSmoothingEnabled = currentImageSmoothingStatus;
       }
+      break;
+    }
+    case "table": {
+      // TODO implement table rendering (Phase 1 - basic table)
+      // For now, render as a rectangle with grid lines to indicate it's a table
+      const tableElement = element as ExcalidrawTableElement;
+      
+      context.save();
+      context.translate(
+        tableElement.x + appState.scrollX,
+        tableElement.y + appState.scrollY,
+      );
+      
+      // Draw table border
+      context.strokeStyle = tableElement.strokeColor;
+      context.lineWidth = tableElement.strokeWidth;
+      context.fillStyle = tableElement.backgroundColor;
+      
+      // Fill table background
+      if (tableElement.backgroundColor !== "transparent") {
+        context.fillRect(0, 0, tableElement.width, tableElement.height);
+      }
+      
+      // Draw outer border
+      context.strokeRect(0, 0, tableElement.width, tableElement.height);
+      
+      // Draw grid lines
+      let xOffset = 0;
+      for (let col = 1; col < tableElement.columns; col++) {
+        xOffset += tableElement.columnWidths[col - 1];
+        context.beginPath();
+        context.moveTo(xOffset, 0);
+        context.lineTo(xOffset, tableElement.height);
+        context.stroke();
+      }
+      
+      let yOffset = 0;
+      for (let row = 1; row < tableElement.rows; row++) {
+        yOffset += tableElement.rowHeights[row - 1];
+        context.beginPath();
+        context.moveTo(0, yOffset);
+        context.lineTo(tableElement.width, yOffset);
+        context.stroke();
+      }
+      
+      context.restore();
       break;
     }
     default: {

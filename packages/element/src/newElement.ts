@@ -44,6 +44,8 @@ import type {
   ExcalidrawEmbeddableElement,
   ExcalidrawMagicFrameElement,
   ExcalidrawIframeElement,
+  ExcalidrawTableElement,
+  TableCell,
   ElementsMap,
   ExcalidrawArrowElement,
   ExcalidrawElbowArrowElement,
@@ -545,5 +547,53 @@ export const newImageElement = (
     fileId: opts.fileId ?? null,
     scale: opts.scale ?? [1, 1],
     crop: opts.crop ?? null,
+  };
+};
+
+const createDefaultTableCell = (): TableCell => ({
+  content: "",
+  alignment: DEFAULT_TEXT_ALIGN,
+  verticalAlignment: DEFAULT_VERTICAL_ALIGN,
+  fontFamily: DEFAULT_FONT_FAMILY,
+  fontSize: DEFAULT_FONT_SIZE,
+  backgroundColor: null,
+  textColor: null,
+});
+
+export const newTableElement = (
+  opts: {
+    type: ExcalidrawTableElement["type"];
+    rows?: number;
+    columns?: number;
+    cellPadding?: number;
+    showHeaders?: boolean;
+  } & ElementConstructorOpts,
+): NonDeleted<ExcalidrawTableElement> => {
+  const rows = opts.rows ?? 3;
+  const columns = opts.columns ?? 3;
+  const cellWidth = 120;
+  const cellHeight = 40;
+  const cellPadding = opts.cellPadding ?? 8;
+  
+  // Create default cells
+  const cells: readonly (readonly TableCell[])[] = Array.from({ length: rows }, () =>
+    Array.from({ length: columns }, () => createDefaultTableCell())
+  );
+  
+  const columnWidths = Array.from({ length: columns }, () => cellWidth);
+  const rowHeights = Array.from({ length: rows }, () => cellHeight);
+  
+  return {
+    ..._newElementBase<ExcalidrawTableElement>("table", opts),
+    rows,
+    columns,
+    cells,
+    columnWidths,
+    rowHeights,
+    cellPadding,
+    showHeaders: opts.showHeaders ?? true,
+    headerRowHeight: cellHeight,
+    width: columns * cellWidth,
+    height: rows * cellHeight,
   };
 };

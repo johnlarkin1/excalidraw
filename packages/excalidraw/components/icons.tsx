@@ -417,6 +417,17 @@ export const EraserIcon = createIcon(
   tablerIconProps,
 );
 
+// custom table icon
+export const TableIcon = createIcon(
+  <g strokeWidth="1.5">
+    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+    <rect x="4" y="4" width="16" height="16" rx="1" />
+    <line x1="4" y1="10" x2="20" y2="10" />
+    <line x1="10" y1="4" x2="10" y2="20" />
+  </g>,
+  tablerIconProps,
+);
+
 export const ZoomInIcon = createIcon(
   <path strokeWidth="1.25" d="M10 4.167v11.666M4.167 10h11.666" />,
   modifiedTablerIconProps,

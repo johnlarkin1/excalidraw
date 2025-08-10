@@ -16,6 +16,7 @@ import {
   newImageElement,
   newLinearElement,
   newMagicFrameElement,
+  newTableElement,
   newTextElement,
 } from "@excalidraw/element";
 
@@ -281,6 +282,12 @@ export class API {
       case "ellipse":
         element = newElement({
           type: type as "rectangle" | "diamond" | "ellipse",
+          ...base,
+        });
+        break;
+      case "table":
+        element = newTableElement({
+          type: "table",
           ...base,
         });
         break;

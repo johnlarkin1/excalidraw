@@ -70,6 +70,7 @@ import type {
   ExcalidrawFreeDrawElement,
   ElementsMap,
   ExcalidrawLineElement,
+  ExcalidrawTableElement,
 } from "./types";
 
 import type { Drawable, Options } from "roughjs/bin/core";
@@ -829,6 +830,51 @@ const generateElementShape = (
       // `element.canvas` on rerenders
       return shape;
     }
+    case "table": {
+      // Table uses rectangle shape for now
+      let shape: ElementShapes["rectangle"];
+
+      const options = generateRoughOptions(element);
+
+      if (element.roundness) {
+        const roundedRectRadius = getCornerRadius(
+          Math.min(element.width, element.height),
+          element,
+        );
+        shape = generator.rectangle(0, 0, element.width, element.height, {
+          ...options,
+          stroke: element.strokeColor,
+          fill: isTransparent(element.backgroundColor)
+            ? undefined
+            : element.backgroundColor,
+        });
+        if (roundedRectRadius) {
+          (shape as any).freeHandMode = false;
+          (shape as any).pathData = `
+            M ${roundedRectRadius} 0
+            L ${element.width - roundedRectRadius} 0
+            Q ${element.width} 0 ${element.width} ${roundedRectRadius}
+            L ${element.width} ${element.height - roundedRectRadius}
+            Q ${element.width} ${element.height} ${element.width - roundedRectRadius} ${element.height}
+            L ${roundedRectRadius} ${element.height}
+            Q 0 ${element.height} 0 ${element.height - roundedRectRadius}
+            L 0 ${roundedRectRadius}
+            Q 0 0 ${roundedRectRadius} 0
+            Z
+          `;
+        }
+      } else {
+        shape = generator.rectangle(0, 0, element.width, element.height, {
+          ...options,
+          stroke: element.strokeColor,
+          fill: isTransparent(element.backgroundColor)
+            ? undefined
+            : element.backgroundColor,
+        });
+      }
+
+      return shape;
+    }
     default: {
       assertNever(
         element,
@@ -922,6 +968,7 @@ export const getElementShape = <Point extends GlobalPoint | LocalPoint>(
     case "iframe":
     case "text":
     case "selection":
+    case "table":
       return getPolygonShape(element);
     case "arrow":
     case "line": {

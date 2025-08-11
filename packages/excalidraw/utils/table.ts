@@ -1,9 +1,10 @@
-import type { ExcalidrawTableElement } from "@excalidraw/element/types";
-import { 
+import {
   RESIZE_HANDLE_SIZE,
   MIN_TABLE_CELL_WIDTH,
   MIN_TABLE_CELL_HEIGHT,
 } from "@excalidraw/element";
+
+import type { ExcalidrawTableElement } from "@excalidraw/element/types";
 
 export interface TableCellCoords {
   row: number;
@@ -166,7 +167,7 @@ export const getTableResizeHandle = (
   // Convert to local coordinates relative to the table
   const localX = x - tableElement.x;
   const localY = y - tableElement.y;
-  
+
   // Check if point is within table bounds
   // For internal borders, we want to be more restrictive than regular transform handles
   if (
@@ -188,12 +189,13 @@ export const getTableResizeHandle = (
   const handleCenterY = tableElement.height / 2;
   for (let col = 1; col < tableElement.columns; col++) {
     xOffset += tableElement.columnWidths[col - 1];
-    
+
     const distanceToHandle = Math.sqrt(
-      Math.pow(localX - xOffset, 2) + Math.pow(localY - handleCenterY, 2)
+      Math.pow(localX - xOffset, 2) + Math.pow(localY - handleCenterY, 2),
     );
-    
-    if (distanceToHandle <= handleRadius + 6) { // 6px tolerance for easier clicking
+
+    if (distanceToHandle <= handleRadius + 6) {
+      // 6px tolerance for easier clicking
       return {
         type: "column",
         index: col - 1,
@@ -207,18 +209,19 @@ export const getTableResizeHandle = (
       };
     }
   }
-  
+
   // Check row circular handles
   let yOffset = 0;
   const handleCenterX = tableElement.width / 2;
   for (let row = 1; row < tableElement.rows; row++) {
     yOffset += tableElement.rowHeights[row - 1];
-    
+
     const distanceToHandle = Math.sqrt(
-      Math.pow(localX - handleCenterX, 2) + Math.pow(localY - yOffset, 2)
+      Math.pow(localX - handleCenterX, 2) + Math.pow(localY - yOffset, 2),
     );
-    
-    if (distanceToHandle <= handleRadius + 6) { // 6px tolerance for easier clicking
+
+    if (distanceToHandle <= handleRadius + 6) {
+      // 6px tolerance for easier clicking
       return {
         type: "row",
         index: row - 1,
@@ -237,7 +240,7 @@ export const getTableResizeHandle = (
   xOffset = 0;
   for (let col = 1; col < tableElement.columns; col++) {
     xOffset += tableElement.columnWidths[col - 1];
-    
+
     if (
       localX >= xOffset - handleSize / 2 &&
       localX <= xOffset + handleSize / 2 &&
@@ -261,7 +264,7 @@ export const getTableResizeHandle = (
   yOffset = 0;
   for (let row = 1; row < tableElement.rows; row++) {
     yOffset += tableElement.rowHeights[row - 1];
-    
+
     if (
       localY >= yOffset - handleSize / 2 &&
       localY <= yOffset + handleSize / 2 &&

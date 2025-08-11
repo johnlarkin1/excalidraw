@@ -825,7 +825,7 @@ export type PointerDownState = Readonly<{
   tableResize: {
     // Handle when resizing table rows/columns, set on pointer down
     isResizing: boolean;
-    // The table element being resized  
+    // The table element being resized
     elementId: ExcalidrawElement["id"] | null;
     // Type and index of handle being resized
     handle: {

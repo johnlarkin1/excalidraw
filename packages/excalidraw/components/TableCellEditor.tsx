@@ -11,13 +11,14 @@ import { bumpVersion } from "@excalidraw/element";
 
 import type { ExcalidrawTableElement } from "@excalidraw/element/types";
 
-import type App from "./App";
-import type { AppState } from "../types";
 import {
   calculateOptimalFontSize,
   measureText,
   textFitsInDimensions,
 } from "../utils/textMeasure";
+
+import type App from "./App";
+import type { AppState } from "../types";
 
 type TableCellEditorProps = {
   app: App;
@@ -52,7 +53,9 @@ export const TableCellEditor: React.FC<TableCellEditorProps> = ({
 }) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [value, setValue] = useState(element.cells[row][column].content);
-  const [adaptiveFontSize, setAdaptiveFontSize] = useState(element.cells[row][column].fontSize);
+  const [adaptiveFontSize, setAdaptiveFontSize] = useState(
+    element.cells[row][column].fontSize,
+  );
   const [enableAutoScaling, setEnableAutoScaling] = useState(true);
 
   // Calculate cell position with enhanced accuracy
@@ -64,7 +67,7 @@ export const TableCellEditor: React.FC<TableCellEditorProps> = ({
 
     const appState = app.state;
     const { zoom, scrollX, scrollY } = appState;
-    
+
     // Calculate cumulative column width and row height with sub-pixel precision
     let cellX = element.x;
     let cellY = element.y;
@@ -92,15 +95,15 @@ export const TableCellEditor: React.FC<TableCellEditorProps> = ({
     const finalX = x + canvasRect.left;
     const finalY = y + canvasRect.top;
 
-    return { 
-      x: finalX, 
-      y: finalY, 
+    return {
+      x: finalX,
+      y: finalY,
       width: Math.max(20, width), // Ensure minimum width for usability
       height: Math.max(16, height), // Ensure minimum height for usability
       cellX, // Local cell position (for calculations)
       cellY, // Local cell position (for calculations)
-      cellWidth: cellWidth, // Original cell width
-      cellHeight: cellHeight, // Original cell height
+      cellWidth, // Original cell width
+      cellHeight, // Original cell height
     };
   }, [app, element, row, column]);
 
@@ -112,11 +115,11 @@ export const TableCellEditor: React.FC<TableCellEditorProps> = ({
 
     const { width, height } = getCellPosition();
     const cell = element.cells[row][column];
-    
+
     // Calculate available space accounting for zoom
     const availableWidth = width / app.state.zoom.value;
     const availableHeight = height / app.state.zoom.value;
-    
+
     const optimalSize = calculateOptimalFontSize(
       value,
       availableWidth,
@@ -124,11 +127,19 @@ export const TableCellEditor: React.FC<TableCellEditorProps> = ({
       cell.fontFamily,
       8, // min font size
       cell.fontSize, // max font size (original size)
-      element.cellPadding
+      element.cellPadding,
     );
-    
+
     return optimalSize;
-  }, [value, enableAutoScaling, element, row, column, getCellPosition, app.state.zoom.value]);
+  }, [
+    value,
+    enableAutoScaling,
+    element,
+    row,
+    column,
+    getCellPosition,
+    app.state.zoom.value,
+  ]);
 
   // Update adaptive font size when content or cell size changes
   useEffect(() => {
@@ -163,18 +174,21 @@ export const TableCellEditor: React.FC<TableCellEditorProps> = ({
         fontSize,
         fontFamily: cell.fontFamily,
       },
-      element.cellPadding
+      element.cellPadding,
     );
 
     // Enhanced positioning with better edge case handling
     const borderWidth = 2;
-    const adjustedPadding = Math.max(2, element.cellPadding * app.state.zoom.value);
-    
+    const adjustedPadding = Math.max(
+      2,
+      element.cellPadding * app.state.zoom.value,
+    );
+
     // Account for border in positioning to prevent clipping
     const finalX = x - borderWidth;
     const finalY = y - borderWidth;
-    const finalWidth = width + (borderWidth * 2);
-    const finalHeight = height + (borderWidth * 2);
+    const finalWidth = width + borderWidth * 2;
+    const finalHeight = height + borderWidth * 2;
 
     textarea.style.position = "fixed"; // Use fixed positioning for better accuracy
     textarea.style.left = `${finalX}px`;
@@ -188,12 +202,15 @@ export const TableCellEditor: React.FC<TableCellEditorProps> = ({
     });
     textarea.style.textAlign = cell.alignment;
     textarea.style.color = cell.textColor || "#000000";
-    textarea.style.backgroundColor = cell.backgroundColor || "rgba(255, 255, 255, 0.95)";
-    textarea.style.border = textFits ? "2px solid #5e9eff" : "2px solid #ff9500";
+    textarea.style.backgroundColor =
+      cell.backgroundColor || "rgba(255, 255, 255, 0.95)";
+    textarea.style.border = textFits
+      ? "2px solid #5e9eff"
+      : "2px solid #ff9500";
     textarea.style.outline = "none";
     textarea.style.resize = "none";
     textarea.style.boxSizing = "border-box";
-    
+
     // Handle rotation with improved transform origin
     if (element.angle !== 0) {
       const centerX = finalWidth / 2;
@@ -205,12 +222,12 @@ export const TableCellEditor: React.FC<TableCellEditorProps> = ({
       textarea.style.transform = "none";
       textarea.style.transformOrigin = "top left";
     }
-    
+
     textarea.style.whiteSpace = "pre-wrap";
     textarea.style.wordWrap = "break-word";
     textarea.style.overflowWrap = "break-word";
     textarea.style.lineHeight = "1.25";
-    
+
     // Prevent text from getting too small to be readable
     if (fontSize * app.state.zoom.value < 10) {
       textarea.style.minHeight = "20px";
@@ -222,17 +239,22 @@ export const TableCellEditor: React.FC<TableCellEditorProps> = ({
       textarea.select();
       textarea.dataset.initialized = "true";
     }
-  }, [app.state, element, row, column, getCellPosition, adaptiveFontSize, enableAutoScaling, value]);
+  }, [
+    app.state,
+    element,
+    row,
+    column,
+    getCellPosition,
+    adaptiveFontSize,
+    enableAutoScaling,
+    value,
+  ]);
 
   // Handle keyboard events
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
       // Toggle auto-scaling with Ctrl/Cmd + Alt + S
-      if (
-        event.key === "s" &&
-        event[KEYS.CTRL_OR_CMD] &&
-        event.altKey
-      ) {
+      if (event.key === "s" && event[KEYS.CTRL_OR_CMD] && event.altKey) {
         event.preventDefault();
         event.stopPropagation();
         setEnableAutoScaling(!enableAutoScaling);
@@ -355,30 +377,35 @@ export const TableCellEditor: React.FC<TableCellEditorProps> = ({
           whiteSpace: "pre-wrap",
           lineHeight: 1.25,
         }}
-        title={enableAutoScaling ? "Auto-scaling enabled (Ctrl/Cmd+Alt+S to toggle)" : "Fixed font size (Ctrl/Cmd+Alt+S to toggle)"}
+        title={
+          enableAutoScaling
+            ? "Auto-scaling enabled (Ctrl/Cmd+Alt+S to toggle)"
+            : "Fixed font size (Ctrl/Cmd+Alt+S to toggle)"
+        }
         placeholder="Type here..."
       />
       {/* Show scaling indicator for very small text */}
-      {enableAutoScaling && adaptiveFontSize < element.cells[row][column].fontSize && (
-        <div
-          style={{
-            position: "fixed",
-            left: getCellPosition().x - 22,
-            top: getCellPosition().y - 18,
-            fontSize: "10px",
-            color: "#666",
-            backgroundColor: "rgba(255, 255, 255, 0.95)",
-            padding: "2px 4px",
-            borderRadius: "3px",
-            pointerEvents: "none",
-            zIndex: 1000,
-            border: "1px solid #ddd",
-            fontFamily: "system-ui, -apple-system, sans-serif",
-          }}
-        >
-          {Math.round(adaptiveFontSize)}px
-        </div>
-      )}
+      {enableAutoScaling &&
+        adaptiveFontSize < element.cells[row][column].fontSize && (
+          <div
+            style={{
+              position: "fixed",
+              left: getCellPosition().x - 22,
+              top: getCellPosition().y - 18,
+              fontSize: "10px",
+              color: "#666",
+              backgroundColor: "rgba(255, 255, 255, 0.95)",
+              padding: "2px 4px",
+              borderRadius: "3px",
+              pointerEvents: "none",
+              zIndex: 1000,
+              border: "1px solid #ddd",
+              fontFamily: "system-ui, -apple-system, sans-serif",
+            }}
+          >
+            {Math.round(adaptiveFontSize)}px
+          </div>
+        )}
     </>
   );
 };

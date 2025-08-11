@@ -1034,14 +1034,15 @@ export const renderElement = (
       const maxStrokeWidth = 3; // Maximum stroke width to prevent overwhelming small cells
       const adaptiveStrokeWidth = Math.max(
         minStrokeWidth,
-        Math.min(maxStrokeWidth, tableElement.strokeWidth)
+        Math.min(maxStrokeWidth, tableElement.strokeWidth),
       );
-      
+
       // Determine if table is very small (needs special handling)
-      const isVerySmallTable = tableElement.width < 100 || tableElement.height < 60;
-      const effectiveStrokeWidth = isVerySmallTable ? 
-        Math.max(minStrokeWidth, adaptiveStrokeWidth * 0.7) : 
-        adaptiveStrokeWidth;
+      const isVerySmallTable =
+        tableElement.width < 100 || tableElement.height < 60;
+      const effectiveStrokeWidth = isVerySmallTable
+        ? Math.max(minStrokeWidth, adaptiveStrokeWidth * 0.7)
+        : adaptiveStrokeWidth;
 
       // Draw table border
       context.strokeStyle = tableElement.strokeColor;
@@ -1081,9 +1082,12 @@ export const renderElement = (
             }
 
             // Fill selected cell (ensure minimum 1px visibility)
-            const cellWidth = Math.max(1, tableElement.columnWidths[cell.column]);
+            const cellWidth = Math.max(
+              1,
+              tableElement.columnWidths[cell.column],
+            );
             const cellHeight = Math.max(1, tableElement.rowHeights[cell.row]);
-            
+
             context.fillRect(cellX, cellY, cellWidth, cellHeight);
           }
         }
@@ -1095,12 +1099,12 @@ export const renderElement = (
 
       // Draw grid lines with improved handling for small tables
       context.lineWidth = effectiveStrokeWidth;
-      
+
       // Vertical grid lines (column separators)
       let xOffset = 0;
       for (let col = 1; col < tableElement.columns; col++) {
         xOffset += tableElement.columnWidths[col - 1];
-        
+
         // Only draw if there's enough space (avoid overlapping lines in tiny tables)
         if (tableElement.columnWidths[col - 1] >= effectiveStrokeWidth * 2) {
           context.beginPath();
@@ -1114,7 +1118,7 @@ export const renderElement = (
       let yOffset = 0;
       for (let row = 1; row < tableElement.rows; row++) {
         yOffset += tableElement.rowHeights[row - 1];
-        
+
         // Only draw if there's enough space
         if (tableElement.rowHeights[row - 1] >= effectiveStrokeWidth * 2) {
           context.beginPath();
@@ -1131,12 +1135,12 @@ export const renderElement = (
       ) {
         context.save();
         context.strokeStyle = appState.theme === "dark" ? "#007bff" : "#0056b3";
-        
+
         // Adaptive selection border width
-        const selectionBorderWidth = isVerySmallTable ? 
-          Math.max(1, effectiveStrokeWidth * 1.5) : 
-          Math.max(1.5, effectiveStrokeWidth * 2);
-        
+        const selectionBorderWidth = isVerySmallTable
+          ? Math.max(1, effectiveStrokeWidth * 1.5)
+          : Math.max(1.5, effectiveStrokeWidth * 2);
+
         context.lineWidth = selectionBorderWidth;
 
         for (const cell of appState.selectedTableCells.cells) {
@@ -1156,16 +1160,19 @@ export const renderElement = (
             }
 
             // Draw selected cell border with minimum dimensions
-            const cellWidth = Math.max(1, tableElement.columnWidths[cell.column]);
+            const cellWidth = Math.max(
+              1,
+              tableElement.columnWidths[cell.column],
+            );
             const cellHeight = Math.max(1, tableElement.rowHeights[cell.row]);
-            
+
             // Adjust stroke position to avoid clipping
             const halfBorder = selectionBorderWidth / 2;
             context.strokeRect(
               cellX + halfBorder,
               cellY + halfBorder,
               cellWidth - selectionBorderWidth,
-              cellHeight - selectionBorderWidth
+              cellHeight - selectionBorderWidth,
             );
           }
         }
@@ -1175,28 +1182,29 @@ export const renderElement = (
       // Draw resize handles when table is selected
       if (appState.selectedElementIds[tableElement.id]) {
         context.save();
-        
+
         // Style for resize handles (white like other Excalidraw handles)
         const handleRadius = 4;
         context.fillStyle = "#ffffff";
         context.strokeStyle = appState.theme === "dark" ? "#ffffff" : "#000000";
         context.lineWidth = 1;
-        
+
         // Draw column resize handles (vertical)
         let xOffset = 0;
         for (let col = 1; col < tableElement.columns; col++) {
           xOffset += tableElement.columnWidths[col - 1];
-          
+
           // Draw handle at the middle of the column border
           const handleY = tableElement.height / 2;
           context.beginPath();
           context.arc(xOffset, handleY, handleRadius, 0, 2 * Math.PI);
           context.fill();
           context.stroke();
-          
+
           // Draw a vertical line indicator
           context.save();
-          context.strokeStyle = appState.theme === "dark" ? "#ffffff" : "#000000";
+          context.strokeStyle =
+            appState.theme === "dark" ? "#ffffff" : "#000000";
           context.setLineDash([2, 2]);
           context.globalAlpha = 0.3;
           context.beginPath();
@@ -1205,22 +1213,23 @@ export const renderElement = (
           context.stroke();
           context.restore();
         }
-        
+
         // Draw row resize handles (horizontal)
         let yOffset = 0;
         for (let row = 1; row < tableElement.rows; row++) {
           yOffset += tableElement.rowHeights[row - 1];
-          
+
           // Draw handle at the middle of the row border
           const handleX = tableElement.width / 2;
           context.beginPath();
           context.arc(handleX, yOffset, handleRadius, 0, 2 * Math.PI);
           context.fill();
           context.stroke();
-          
+
           // Draw a horizontal line indicator
           context.save();
-          context.strokeStyle = appState.theme === "dark" ? "#ffffff" : "#000000";
+          context.strokeStyle =
+            appState.theme === "dark" ? "#ffffff" : "#000000";
           context.setLineDash([2, 2]);
           context.globalAlpha = 0.3;
           context.beginPath();
@@ -1229,7 +1238,7 @@ export const renderElement = (
           context.stroke();
           context.restore();
         }
-        
+
         context.restore();
       }
 

@@ -1873,6 +1873,9 @@ class App extends React.Component<AppProps, AppState> {
                                   ),
                               );
 
+                              // Schedule capture for history tracking
+                              this.store.scheduleCapture();
+
                               this.scene.mutateElement(tableElement, {
                                 cells: newCells,
                               });
@@ -5329,13 +5332,13 @@ class App extends React.Component<AppProps, AppState> {
     if (isTableElement(element)) {
       const tableElement = element as ExcalidrawTableElement;
       const borderThreshold = 5; // 5px border area around table
-      
-      const isInExpandedArea = 
+
+      const isInExpandedArea =
         x >= tableElement.x - borderThreshold &&
         x <= tableElement.x + tableElement.width + borderThreshold &&
         y >= tableElement.y - borderThreshold &&
         y <= tableElement.y + tableElement.height + borderThreshold;
-      
+
       if (isInExpandedArea) {
         return true;
       }
@@ -5674,6 +5677,39 @@ class App extends React.Component<AppProps, AppState> {
     }
 
     // Handle table cell editing
+    // First check if we double-clicked on a table (selected or not)
+    const elementAtPosition = this.getElementAtPosition(sceneX, sceneY);
+    if (elementAtPosition && elementAtPosition.type === "table") {
+      const tableElement = elementAtPosition as ExcalidrawTableElement;
+      const cellPosition = this.getTableCellAtPosition(
+        tableElement,
+        sceneX,
+        sceneY,
+      );
+
+      if (cellPosition) {
+        // Select the table if it's not already selected
+        if (!this.state.selectedElementIds[tableElement.id]) {
+          this.setState({
+            selectedElementIds: makeNextSelectedElementIds(
+              { [tableElement.id]: true },
+              this.state,
+            ),
+          });
+        }
+
+        this.setState({
+          editingTableCell: {
+            elementId: tableElement.id,
+            row: cellPosition.row,
+            column: cellPosition.column,
+          },
+        });
+        return;
+      }
+    }
+
+    // Fallback: Handle table cell editing for already selected tables
     if (selectedElements.length === 1 && selectedElements[0].type === "table") {
       const tableElement = selectedElements[0] as ExcalidrawTableElement;
       const cellPosition = this.getTableCellAtPosition(
@@ -5995,14 +6031,14 @@ class App extends React.Component<AppProps, AppState> {
           isTableElement(selectedElements[0])
         ) {
           const tableElement = selectedElements[0] as ExcalidrawTableElement;
-          
+
           // Check if pointer is over the table
-          const isOverTable = 
+          const isOverTable =
             scenePointerX >= tableElement.x &&
             scenePointerX <= tableElement.x + tableElement.width &&
             scenePointerY >= tableElement.y &&
             scenePointerY <= tableElement.y + tableElement.height;
-          
+
           // Update hovered state for visual handles
           if (isOverTable && !this.state.hoveredElementIds[tableElement.id]) {
             this.setState((prevState) => ({
@@ -6010,12 +6046,15 @@ class App extends React.Component<AppProps, AppState> {
                 [tableElement.id]: true,
               }),
             }));
-          } else if (!isOverTable && this.state.hoveredElementIds[tableElement.id]) {
+          } else if (
+            !isOverTable &&
+            this.state.hoveredElementIds[tableElement.id]
+          ) {
             this.setState((prevState) => ({
               hoveredElementIds: updateStable(prevState.hoveredElementIds, {}),
             }));
           }
-          
+
           const cursor = getTableResizeCursor(
             tableElement,
             scenePointerX,
@@ -7299,7 +7338,7 @@ class App extends React.Component<AppProps, AppState> {
             pointerDownState.origin.x,
             pointerDownState.origin.y,
           );
-          
+
           if (resizeHandle && resizeHandle.type) {
             // Store potential resize handle but don't activate resize yet
             // This allows normal table selection to work on single clicks
@@ -7492,8 +7531,24 @@ class App extends React.Component<AppProps, AppState> {
             pointerDownState.origin.y,
           );
 
-          if (cellPosition && this.state.selectedElementIds[tableElement.id]) {
-            // Table is selected and we clicked on a cell
+          // If we clicked on a table cell, ensure the table is selected
+          if (cellPosition) {
+            // First, select the table if it's not already selected
+            if (!this.state.selectedElementIds[tableElement.id]) {
+              this.setState({
+                selectedElementIds: makeNextSelectedElementIds(
+                  { [tableElement.id]: true },
+                  this.state,
+                ),
+                selectedTableCells: {
+                  elementId: tableElement.id,
+                  cells: [cellPosition],
+                },
+              });
+              return true;
+            }
+
+            // Table is already selected, handle cell selection
             if (
               event.shiftKey &&
               this.state.selectedTableCells?.elementId === tableElement.id
@@ -7808,6 +7863,40 @@ class App extends React.Component<AppProps, AppState> {
     const element = this.getElementAtPosition(sceneX, sceneY, {
       includeBoundTextElement: true,
     });
+
+    // Prevent text creation over tables - instead select the table and enter cell editing
+    if (element && element.type === "table") {
+      const tableElement = element as ExcalidrawTableElement;
+
+      // Select the table
+      this.setState({
+        selectedElementIds: makeNextSelectedElementIds(
+          { [tableElement.id]: true },
+          this.state,
+        ),
+      });
+
+      // Get the cell position and enter editing mode
+      const cellPosition = this.getTableCellAtPosition(
+        tableElement,
+        sceneX,
+        sceneY,
+      );
+
+      if (cellPosition) {
+        this.setState({
+          editingTableCell: {
+            elementId: tableElement.id,
+            row: cellPosition.row,
+            column: cellPosition.column,
+          },
+          activeTool: updateActiveTool(this.state, { type: "selection" }),
+        });
+      }
+
+      resetCursor(this.interactiveCanvas);
+      return;
+    }
 
     // FIXME
     let container = this.getTextBindableContainerAtPosition(sceneX, sceneY);
@@ -8542,7 +8631,7 @@ class App extends React.Component<AppProps, AppState> {
           return true;
         }
       }
-      
+
       // Handle table resize operations
       if (pointerDownState.tableResize.isResizing) {
         pointerDownState.lastCoords.x = pointerCoords.x;
@@ -8551,20 +8640,21 @@ class App extends React.Component<AppProps, AppState> {
           return true;
         }
       } else if (
-        pointerDownState.tableResize.elementId && 
+        pointerDownState.tableResize.elementId &&
         pointerDownState.tableResize.handle.type &&
         !pointerDownState.tableResize.isResizing
       ) {
         // Check if drag has started (moved more than a few pixels)
         const dragDistance = Math.sqrt(
           Math.pow(pointerCoords.x - pointerDownState.origin.x, 2) +
-          Math.pow(pointerCoords.y - pointerDownState.origin.y, 2)
+            Math.pow(pointerCoords.y - pointerDownState.origin.y, 2),
         );
-        
-        if (dragDistance > 5) { // 5px threshold to start resize
+
+        if (dragDistance > 5) {
+          // 5px threshold to start resize
           // Activate table resize mode
           pointerDownState.tableResize.isResizing = true;
-          
+
           // Set app state for table resizing
           this.setState({
             resizingTableElement: {
@@ -8572,11 +8662,14 @@ class App extends React.Component<AppProps, AppState> {
               handle: {
                 type: pointerDownState.tableResize.handle.type,
                 index: pointerDownState.tableResize.handle.index,
-                cursor: pointerDownState.tableResize.handle.type === "row" ? "ns-resize" : "ew-resize",
+                cursor:
+                  pointerDownState.tableResize.handle.type === "row"
+                    ? "ns-resize"
+                    : "ew-resize",
               },
             },
           });
-          
+
           // Now handle the resize
           pointerDownState.lastCoords.x = pointerCoords.x;
           pointerDownState.lastCoords.y = pointerCoords.y;
@@ -11267,11 +11360,16 @@ class App extends React.Component<AppProps, AppState> {
     pointerDownState: PointerDownState,
     event: MouseEvent | KeyboardEvent,
   ): boolean => {
-    if (!pointerDownState.tableResize.isResizing || !pointerDownState.tableResize.elementId) {
+    if (
+      !pointerDownState.tableResize.isResizing ||
+      !pointerDownState.tableResize.elementId
+    ) {
       return false;
     }
 
-    const tableElement = this.scene.getElement(pointerDownState.tableResize.elementId);
+    const tableElement = this.scene.getElement(
+      pointerDownState.tableResize.elementId,
+    );
     if (!tableElement || !isTableElement(tableElement)) {
       return false;
     }
@@ -11306,29 +11404,35 @@ class App extends React.Component<AppProps, AppState> {
     if (resizeHandle.type === "column") {
       const columnIndex = resizeHandle.index;
       const initialWidth = initialDimensions.columnWidths[columnIndex];
-      
+
       // Prevent inversion by ensuring the delta doesn't make the dimension negative
       // and respects minimum size constraints
       const maxNegativeDelta = -(initialWidth - 30); // MIN_TABLE_CELL_WIDTH = 30
       const clampedDeltaX = Math.max(maxNegativeDelta, deltaX);
       const newWidth = initialWidth + clampedDeltaX;
-      
+
       newColumnWidths[columnIndex] = Math.max(30, newWidth);
     } else if (resizeHandle.type === "row") {
       const rowIndex = resizeHandle.index;
       const initialHeight = initialDimensions.rowHeights[rowIndex];
-      
-      // Prevent inversion by ensuring the delta doesn't make the dimension negative  
+
+      // Prevent inversion by ensuring the delta doesn't make the dimension negative
       // and respects minimum size constraints
       const maxNegativeDelta = -(initialHeight - 20); // MIN_TABLE_CELL_HEIGHT = 20
       const clampedDeltaY = Math.max(maxNegativeDelta, deltaY);
       const newHeight = initialHeight + clampedDeltaY;
-      
+
       newRowHeights[rowIndex] = Math.max(20, newHeight);
     }
 
-    const newTotalWidth = newColumnWidths.reduce((sum, width) => sum + width, 0);
-    const newTotalHeight = newRowHeights.reduce((sum, height) => sum + height, 0);
+    const newTotalWidth = newColumnWidths.reduce(
+      (sum, width) => sum + width,
+      0,
+    );
+    const newTotalHeight = newRowHeights.reduce(
+      (sum, height) => sum + height,
+      0,
+    );
 
     // Update the table element
     const updatedTable = newElementWith(tableElement, {

@@ -10,14 +10,7 @@ import {
   getFontString,
   getUpdatedTimestamp,
   getLineHeight,
-} from "@excalidraw/common";
-
-// Table minimum size constraints
-export const MIN_TABLE_CELL_WIDTH = 30;
-export const MIN_TABLE_CELL_HEIGHT = 20;
-export const DEFAULT_TABLE_CELL_WIDTH = 120;
-export const DEFAULT_TABLE_CELL_HEIGHT = 40;
-export const RESIZE_HANDLE_SIZE = 12; // px detection zone for resize operations
+} from "@excalidraw/common"; // px detection zone for resize operations
 
 import type { Radians } from "@excalidraw/math";
 
@@ -58,6 +51,13 @@ import type {
   ExcalidrawElbowArrowElement,
   ExcalidrawLineElement,
 } from "./types";
+
+// Table minimum size constraints
+export const MIN_TABLE_CELL_WIDTH = 30;
+export const MIN_TABLE_CELL_HEIGHT = 20;
+export const DEFAULT_TABLE_CELL_WIDTH = 120;
+export const DEFAULT_TABLE_CELL_HEIGHT = 40;
+export const RESIZE_HANDLE_SIZE = 12;
 
 export type ElementConstructorOpts = MarkOptional<
   Omit<ExcalidrawGenericElement, "id" | "type" | "isDeleted" | "updated">,
@@ -580,17 +580,17 @@ export const newTableElement = (
 ): NonDeleted<ExcalidrawTableElement> => {
   const rows = Math.max(1, opts.rows ?? 3);
   const columns = Math.max(1, opts.columns ?? 3);
-  
+
   // Apply minimum size constraints
   const cellWidth = Math.max(
     MIN_TABLE_CELL_WIDTH,
-    opts.initialCellWidth ?? DEFAULT_TABLE_CELL_WIDTH
+    opts.initialCellWidth ?? DEFAULT_TABLE_CELL_WIDTH,
   );
   const cellHeight = Math.max(
     MIN_TABLE_CELL_HEIGHT,
-    opts.initialCellHeight ?? DEFAULT_TABLE_CELL_HEIGHT
+    opts.initialCellHeight ?? DEFAULT_TABLE_CELL_HEIGHT,
   );
-  
+
   const cellPadding = Math.max(2, opts.cellPadding ?? 8); // Minimum 2px padding
 
   // Create default cells
@@ -622,15 +622,15 @@ export const validateTableDimensions = (
   columnWidths: readonly number[],
   rowHeights: readonly number[],
 ): { columnWidths: number[]; rowHeights: number[] } => {
-  const validatedColumnWidths = columnWidths.map(width => 
-    Math.max(MIN_TABLE_CELL_WIDTH, width)
+  const validatedColumnWidths = columnWidths.map((width) =>
+    Math.max(MIN_TABLE_CELL_WIDTH, width),
   );
-  const validatedRowHeights = rowHeights.map(height => 
-    Math.max(MIN_TABLE_CELL_HEIGHT, height)
+  const validatedRowHeights = rowHeights.map((height) =>
+    Math.max(MIN_TABLE_CELL_HEIGHT, height),
   );
-  
-  return { 
+
+  return {
     columnWidths: validatedColumnWidths,
-    rowHeights: validatedRowHeights 
+    rowHeights: validatedRowHeights,
   };
 };

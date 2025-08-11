@@ -1,4 +1,5 @@
 import { getFontString } from "@excalidraw/common";
+
 import type { FontFamilyValues } from "@excalidraw/element/types";
 
 // Canvas for text measurement (reused to avoid creating many canvases)
@@ -35,12 +36,12 @@ export interface MeasureTextOptions {
  */
 export const measureText = (
   text: string,
-  options: MeasureTextOptions
+  options: MeasureTextOptions,
 ): TextMetrics => {
   const context = getMeasurementContext();
   const lineHeight = options.lineHeight ?? 1.25;
   const actualLineHeight = options.fontSize * lineHeight;
-  
+
   context.font = getFontString({
     fontSize: options.fontSize,
     fontFamily: options.fontFamily,
@@ -48,58 +49,56 @@ export const measureText = (
 
   // Split text into lines
   let lines = text.split("\n");
-  
+
   // If maxWidth is specified, wrap lines that are too long
   if (options.maxWidth) {
     const wrappedLines: string[] = [];
-    
+
     for (const line of lines) {
       const lineWidth = context.measureText(line).width;
-      
+
       if (lineWidth <= options.maxWidth) {
         wrappedLines.push(line);
       } else {
         // Break line into smaller chunks
         const words = line.split(" ");
         let currentLine = "";
-        
+
         for (const word of words) {
           const testLine = currentLine ? `${currentLine} ${word}` : word;
           const testWidth = context.measureText(testLine).width;
-          
+
           if (testWidth <= options.maxWidth) {
             currentLine = testLine;
+          } else if (currentLine) {
+            wrappedLines.push(currentLine);
+            currentLine = word;
           } else {
-            if (currentLine) {
-              wrappedLines.push(currentLine);
-              currentLine = word;
-            } else {
-              // Single word is too long, break it character by character
-              let charLine = "";
-              for (const char of word) {
-                const testCharLine = charLine + char;
-                if (context.measureText(testCharLine).width <= options.maxWidth) {
-                  charLine = testCharLine;
-                } else {
-                  if (charLine) {
-                    wrappedLines.push(charLine);
-                  }
-                  charLine = char;
+            // Single word is too long, break it character by character
+            let charLine = "";
+            for (const char of word) {
+              const testCharLine = charLine + char;
+              if (context.measureText(testCharLine).width <= options.maxWidth) {
+                charLine = testCharLine;
+              } else {
+                if (charLine) {
+                  wrappedLines.push(charLine);
                 }
+                charLine = char;
               }
-              if (charLine) {
-                currentLine = charLine;
-              }
+            }
+            if (charLine) {
+              currentLine = charLine;
             }
           }
         }
-        
+
         if (currentLine) {
           wrappedLines.push(currentLine);
         }
       }
     }
-    
+
     lines = wrappedLines;
   }
 
@@ -109,7 +108,7 @@ export const measureText = (
     const lineWidth = context.measureText(line).width;
     maxWidth = Math.max(maxWidth, lineWidth);
   }
-  
+
   const totalHeight = lines.length * actualLineHeight;
 
   return {
@@ -131,20 +130,20 @@ export const calculateOptimalFontSize = (
   fontFamily: FontFamilyValues,
   minFontSize = 8,
   maxFontSize = 24,
-  padding = 4
+  padding = 4,
 ): number => {
   if (!text.trim()) {
     return maxFontSize; // Return max size for empty text
   }
-  
-  const availableWidth = maxWidth - (padding * 2);
-  const availableHeight = maxHeight - (padding * 2);
-  
+
+  const availableWidth = maxWidth - padding * 2;
+  const availableHeight = maxHeight - padding * 2;
+
   // Binary search for optimal font size
   let low = minFontSize;
   let high = maxFontSize;
   let bestSize = minFontSize;
-  
+
   while (low <= high) {
     const mid = Math.floor((low + high) / 2);
     const metrics = measureText(text, {
@@ -152,7 +151,7 @@ export const calculateOptimalFontSize = (
       fontFamily,
       maxWidth: availableWidth,
     });
-    
+
     if (metrics.width <= availableWidth && metrics.height <= availableHeight) {
       bestSize = mid;
       low = mid + 1; // Try larger font size
@@ -160,7 +159,7 @@ export const calculateOptimalFontSize = (
       high = mid - 1; // Font size too large, try smaller
     }
   }
-  
+
   return bestSize;
 };
 
@@ -172,16 +171,16 @@ export const textFitsInDimensions = (
   width: number,
   height: number,
   options: MeasureTextOptions,
-  padding = 4
+  padding = 4,
 ): boolean => {
-  const availableWidth = width - (padding * 2);
-  const availableHeight = height - (padding * 2);
-  
+  const availableWidth = width - padding * 2;
+  const availableHeight = height - padding * 2;
+
   const metrics = measureText(text, {
     ...options,
     maxWidth: availableWidth,
   });
-  
+
   return metrics.width <= availableWidth && metrics.height <= availableHeight;
 };
 
@@ -192,24 +191,21 @@ export const getLineBreaks = (
   text: string,
   maxWidth: number,
   fontSize: number,
-  fontFamily: FontFamilyValues
+  fontFamily: FontFamilyValues,
 ): string[] => {
   const metrics = measureText(text, {
     fontSize,
     fontFamily,
     maxWidth,
   });
-  
+
   return metrics.lines;
 };
 
 /**
  * Estimate text width without canvas (faster but less accurate)
  */
-export const estimateTextWidth = (
-  text: string,
-  fontSize: number
-): number => {
+export const estimateTextWidth = (text: string, fontSize: number): number => {
   // Rough approximation: average character width is about 0.6 * fontSize
   return text.length * fontSize * 0.6;
 };
@@ -221,15 +217,15 @@ export const calculateMinimumCellDimensions = (
   text: string,
   fontSize: number,
   fontFamily: FontFamilyValues,
-  padding = 8
+  padding = 8,
 ): { minWidth: number; minHeight: number } => {
   const metrics = measureText(text, {
     fontSize,
     fontFamily,
   });
-  
+
   return {
-    minWidth: metrics.width + (padding * 2),
-    minHeight: metrics.height + (padding * 2),
+    minWidth: metrics.width + padding * 2,
+    minHeight: metrics.height + padding * 2,
   };
 };

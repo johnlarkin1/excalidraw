@@ -1,16 +1,24 @@
 import React from "react";
+
+import { KEYS } from "@excalidraw/common";
+
 import {
+  getNonDeletedElements,
+  CaptureUpdateAction,
+} from "@excalidraw/element";
+import { newElementWith } from "@excalidraw/element";
+
+import type {
   ExcalidrawElement,
   ExcalidrawTableElement,
 } from "@excalidraw/element/types";
-import { KEYS } from "@excalidraw/common";
-import { register } from "./register";
-import { getNonDeletedElements, CaptureUpdateAction } from "@excalidraw/element";
-import { newElementWith } from "@excalidraw/element";
+
 import { ToolButton } from "../components/ToolButton";
 import { isSomeElementSelected } from "../scene";
 import { t } from "../i18n";
 import { PlusIcon, createIcon } from "../components/icons";
+
+import { register } from "./register";
 
 // Custom icons for table row/column operations
 const tablerIconProps = {
@@ -101,14 +109,14 @@ const ColumnDeleteIcon = createIcon(
 );
 
 // Helper predicate for table actions
-const tableActionsPredicate = (elements: readonly ExcalidrawElement[], appState: any) => {
+const tableActionsPredicate = (
+  elements: readonly ExcalidrawElement[],
+  appState: any,
+) => {
   const selectedElements = elements.filter(
-    (el) => appState.selectedElementIds[el.id]
+    (el) => appState.selectedElementIds[el.id],
   );
-  return (
-    selectedElements.length === 1 &&
-    selectedElements[0].type === "table"
-  );
+  return selectedElements.length === 1 && selectedElements[0].type === "table";
 };
 
 export const actionInsertRowAbove = register({
@@ -120,18 +128,17 @@ export const actionInsertRowAbove = register({
   viewMode: false,
   predicate: (elements, appState) => {
     const selectedElements = elements.filter(
-      (el) => appState.selectedElementIds[el.id]
+      (el) => appState.selectedElementIds[el.id],
     );
     return (
-      selectedElements.length === 1 &&
-      selectedElements[0].type === "table"
+      selectedElements.length === 1 && selectedElements[0].type === "table"
     );
   },
   perform: (elements, appState, _, app) => {
     const selectedElements = elements.filter(
-      (el) => appState.selectedElementIds[el.id]
+      (el) => appState.selectedElementIds[el.id],
     );
-    
+
     if (selectedElements.length !== 1 || selectedElements[0].type !== "table") {
       return { elements, appState, captureUpdate: CaptureUpdateAction.NEVER };
     }
@@ -173,7 +180,7 @@ export const actionInsertRowAbove = register({
 
     return {
       elements: elements.map((el) =>
-        el.id === tableElement.id ? updatedElement : el
+        el.id === tableElement.id ? updatedElement : el,
       ),
       appState,
       captureUpdate: CaptureUpdateAction.EVENTUALLY,
@@ -201,18 +208,17 @@ export const actionInsertRowBelow = register({
   viewMode: false,
   predicate: (elements, appState) => {
     const selectedElements = elements.filter(
-      (el) => appState.selectedElementIds[el.id]
+      (el) => appState.selectedElementIds[el.id],
     );
     return (
-      selectedElements.length === 1 &&
-      selectedElements[0].type === "table"
+      selectedElements.length === 1 && selectedElements[0].type === "table"
     );
   },
   perform: (elements, appState, _, app) => {
     const selectedElements = elements.filter(
-      (el) => appState.selectedElementIds[el.id]
+      (el) => appState.selectedElementIds[el.id],
     );
-    
+
     if (selectedElements.length !== 1 || selectedElements[0].type !== "table") {
       return { elements, appState, captureUpdate: CaptureUpdateAction.NEVER };
     }
@@ -254,7 +260,7 @@ export const actionInsertRowBelow = register({
 
     return {
       elements: elements.map((el) =>
-        el.id === tableElement.id ? updatedElement : el
+        el.id === tableElement.id ? updatedElement : el,
       ),
       appState,
       captureUpdate: CaptureUpdateAction.EVENTUALLY,
@@ -282,18 +288,17 @@ export const actionInsertColumnLeft = register({
   viewMode: false,
   predicate: (elements, appState) => {
     const selectedElements = elements.filter(
-      (el) => appState.selectedElementIds[el.id]
+      (el) => appState.selectedElementIds[el.id],
     );
     return (
-      selectedElements.length === 1 &&
-      selectedElements[0].type === "table"
+      selectedElements.length === 1 && selectedElements[0].type === "table"
     );
   },
   perform: (elements, appState, _, app) => {
     const selectedElements = elements.filter(
-      (el) => appState.selectedElementIds[el.id]
+      (el) => appState.selectedElementIds[el.id],
     );
-    
+
     if (selectedElements.length !== 1 || selectedElements[0].type !== "table") {
       return { elements, appState, captureUpdate: CaptureUpdateAction.NEVER };
     }
@@ -302,7 +307,7 @@ export const actionInsertColumnLeft = register({
     const insertColumn = appState.editingTableCell?.column ?? 0;
 
     // Insert new column in each row
-    const newCells = tableElement.cells.map(row => [
+    const newCells = tableElement.cells.map((row) => [
       ...row.slice(0, insertColumn),
       {
         content: "",
@@ -332,7 +337,7 @@ export const actionInsertColumnLeft = register({
 
     return {
       elements: elements.map((el) =>
-        el.id === tableElement.id ? updatedElement : el
+        el.id === tableElement.id ? updatedElement : el,
       ),
       appState,
       captureUpdate: CaptureUpdateAction.EVENTUALLY,
@@ -360,18 +365,17 @@ export const actionInsertColumnRight = register({
   viewMode: false,
   predicate: (elements, appState) => {
     const selectedElements = elements.filter(
-      (el) => appState.selectedElementIds[el.id]
+      (el) => appState.selectedElementIds[el.id],
     );
     return (
-      selectedElements.length === 1 &&
-      selectedElements[0].type === "table"
+      selectedElements.length === 1 && selectedElements[0].type === "table"
     );
   },
   perform: (elements, appState, _, app) => {
     const selectedElements = elements.filter(
-      (el) => appState.selectedElementIds[el.id]
+      (el) => appState.selectedElementIds[el.id],
     );
-    
+
     if (selectedElements.length !== 1 || selectedElements[0].type !== "table") {
       return { elements, appState, captureUpdate: CaptureUpdateAction.NEVER };
     }
@@ -380,7 +384,7 @@ export const actionInsertColumnRight = register({
     const insertColumn = (appState.editingTableCell?.column ?? 0) + 1;
 
     // Insert new column in each row
-    const newCells = tableElement.cells.map(row => [
+    const newCells = tableElement.cells.map((row) => [
       ...row.slice(0, insertColumn),
       {
         content: "",
@@ -410,7 +414,7 @@ export const actionInsertColumnRight = register({
 
     return {
       elements: elements.map((el) =>
-        el.id === tableElement.id ? updatedElement : el
+        el.id === tableElement.id ? updatedElement : el,
       ),
       appState,
       captureUpdate: CaptureUpdateAction.EVENTUALLY,
@@ -438,7 +442,7 @@ export const actionDeleteRow = register({
   viewMode: false,
   predicate: (elements, appState) => {
     const selectedElements = elements.filter(
-      (el) => appState.selectedElementIds[el.id]
+      (el) => appState.selectedElementIds[el.id],
     );
     return (
       selectedElements.length === 1 &&
@@ -448,9 +452,9 @@ export const actionDeleteRow = register({
   },
   perform: (elements, appState, _, app) => {
     const selectedElements = elements.filter(
-      (el) => appState.selectedElementIds[el.id]
+      (el) => appState.selectedElementIds[el.id],
     );
-    
+
     if (selectedElements.length !== 1 || selectedElements[0].type !== "table") {
       return { elements, appState, captureUpdate: CaptureUpdateAction.NEVER };
     }
@@ -484,7 +488,7 @@ export const actionDeleteRow = register({
 
     return {
       elements: elements.map((el) =>
-        el.id === tableElement.id ? updatedElement : el
+        el.id === tableElement.id ? updatedElement : el,
       ),
       appState: {
         ...appState,
@@ -515,7 +519,7 @@ export const actionDeleteColumn = register({
   viewMode: false,
   predicate: (elements, appState) => {
     const selectedElements = elements.filter(
-      (el) => appState.selectedElementIds[el.id]
+      (el) => appState.selectedElementIds[el.id],
     );
     return (
       selectedElements.length === 1 &&
@@ -525,9 +529,9 @@ export const actionDeleteColumn = register({
   },
   perform: (elements, appState, _, app) => {
     const selectedElements = elements.filter(
-      (el) => appState.selectedElementIds[el.id]
+      (el) => appState.selectedElementIds[el.id],
     );
-    
+
     if (selectedElements.length !== 1 || selectedElements[0].type !== "table") {
       return { elements, appState, captureUpdate: CaptureUpdateAction.NEVER };
     }
@@ -540,7 +544,7 @@ export const actionDeleteColumn = register({
     }
 
     // Remove column from each row
-    const newCells = tableElement.cells.map(row => [
+    const newCells = tableElement.cells.map((row) => [
       ...row.slice(0, deleteColumn),
       ...row.slice(deleteColumn + 1),
     ]);
@@ -561,7 +565,7 @@ export const actionDeleteColumn = register({
 
     return {
       elements: elements.map((el) =>
-        el.id === tableElement.id ? updatedElement : el
+        el.id === tableElement.id ? updatedElement : el,
       ),
       appState: {
         ...appState,

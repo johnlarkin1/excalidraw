@@ -1022,106 +1022,217 @@ export const renderElement = (
     }
     case "table": {
       const tableElement = element as ExcalidrawTableElement;
-      
+
       context.save();
       context.translate(
         tableElement.x + appState.scrollX,
         tableElement.y + appState.scrollY,
       );
+
+      // Calculate adaptive stroke width for small tables
+      const minStrokeWidth = 0.5; // Minimum visible stroke width
+      const maxStrokeWidth = 3; // Maximum stroke width to prevent overwhelming small cells
+      const adaptiveStrokeWidth = Math.max(
+        minStrokeWidth,
+        Math.min(maxStrokeWidth, tableElement.strokeWidth)
+      );
       
+      // Determine if table is very small (needs special handling)
+      const isVerySmallTable = tableElement.width < 100 || tableElement.height < 60;
+      const effectiveStrokeWidth = isVerySmallTable ? 
+        Math.max(minStrokeWidth, adaptiveStrokeWidth * 0.7) : 
+        adaptiveStrokeWidth;
+
       // Draw table border
       context.strokeStyle = tableElement.strokeColor;
-      context.lineWidth = tableElement.strokeWidth;
+      context.lineWidth = effectiveStrokeWidth;
       context.fillStyle = tableElement.backgroundColor;
-      
+
       // Fill table background
       if (tableElement.backgroundColor !== "transparent") {
         context.fillRect(0, 0, tableElement.width, tableElement.height);
       }
-      
+
       // Draw selected cells background
-      if (appState.selectedTableCells && appState.selectedTableCells.elementId === tableElement.id) {
+      if (
+        appState.selectedTableCells &&
+        appState.selectedTableCells.elementId === tableElement.id
+      ) {
         context.save();
-        context.fillStyle = appState.theme === "dark" ? "rgba(0, 123, 255, 0.15)" : "rgba(0, 123, 255, 0.1)";
-        
+        context.fillStyle =
+          appState.theme === "dark"
+            ? "rgba(0, 123, 255, 0.15)"
+            : "rgba(0, 123, 255, 0.1)";
+
         for (const cell of appState.selectedTableCells.cells) {
-          if (cell.row < tableElement.rows && cell.column < tableElement.columns) {
+          if (
+            cell.row < tableElement.rows &&
+            cell.column < tableElement.columns
+          ) {
             // Calculate cell position
             let cellX = 0;
             for (let c = 0; c < cell.column; c++) {
               cellX += tableElement.columnWidths[c];
             }
-            
+
             let cellY = 0;
             for (let r = 0; r < cell.row; r++) {
               cellY += tableElement.rowHeights[r];
             }
+
+            // Fill selected cell (ensure minimum 1px visibility)
+            const cellWidth = Math.max(1, tableElement.columnWidths[cell.column]);
+            const cellHeight = Math.max(1, tableElement.rowHeights[cell.row]);
             
-            // Fill selected cell
-            context.fillRect(
-              cellX,
-              cellY,
-              tableElement.columnWidths[cell.column],
-              tableElement.rowHeights[cell.row],
-            );
+            context.fillRect(cellX, cellY, cellWidth, cellHeight);
           }
         }
         context.restore();
       }
-      
+
       // Draw outer border
       context.strokeRect(0, 0, tableElement.width, tableElement.height);
+
+      // Draw grid lines with improved handling for small tables
+      context.lineWidth = effectiveStrokeWidth;
       
-      // Draw grid lines
+      // Vertical grid lines (column separators)
       let xOffset = 0;
       for (let col = 1; col < tableElement.columns; col++) {
         xOffset += tableElement.columnWidths[col - 1];
-        context.beginPath();
-        context.moveTo(xOffset, 0);
-        context.lineTo(xOffset, tableElement.height);
-        context.stroke();
+        
+        // Only draw if there's enough space (avoid overlapping lines in tiny tables)
+        if (tableElement.columnWidths[col - 1] >= effectiveStrokeWidth * 2) {
+          context.beginPath();
+          context.moveTo(Math.round(xOffset), 0);
+          context.lineTo(Math.round(xOffset), tableElement.height);
+          context.stroke();
+        }
       }
-      
+
+      // Horizontal grid lines (row separators)
       let yOffset = 0;
       for (let row = 1; row < tableElement.rows; row++) {
         yOffset += tableElement.rowHeights[row - 1];
-        context.beginPath();
-        context.moveTo(0, yOffset);
-        context.lineTo(tableElement.width, yOffset);
-        context.stroke();
+        
+        // Only draw if there's enough space
+        if (tableElement.rowHeights[row - 1] >= effectiveStrokeWidth * 2) {
+          context.beginPath();
+          context.moveTo(0, Math.round(yOffset));
+          context.lineTo(tableElement.width, Math.round(yOffset));
+          context.stroke();
+        }
       }
-      
+
       // Draw selected cell borders (stronger highlight)
-      if (appState.selectedTableCells && appState.selectedTableCells.elementId === tableElement.id) {
+      if (
+        appState.selectedTableCells &&
+        appState.selectedTableCells.elementId === tableElement.id
+      ) {
         context.save();
         context.strokeStyle = appState.theme === "dark" ? "#007bff" : "#0056b3";
-        context.lineWidth = 2;
         
+        // Adaptive selection border width
+        const selectionBorderWidth = isVerySmallTable ? 
+          Math.max(1, effectiveStrokeWidth * 1.5) : 
+          Math.max(1.5, effectiveStrokeWidth * 2);
+        
+        context.lineWidth = selectionBorderWidth;
+
         for (const cell of appState.selectedTableCells.cells) {
-          if (cell.row < tableElement.rows && cell.column < tableElement.columns) {
+          if (
+            cell.row < tableElement.rows &&
+            cell.column < tableElement.columns
+          ) {
             // Calculate cell position
             let cellX = 0;
             for (let c = 0; c < cell.column; c++) {
               cellX += tableElement.columnWidths[c];
             }
-            
+
             let cellY = 0;
             for (let r = 0; r < cell.row; r++) {
               cellY += tableElement.rowHeights[r];
             }
+
+            // Draw selected cell border with minimum dimensions
+            const cellWidth = Math.max(1, tableElement.columnWidths[cell.column]);
+            const cellHeight = Math.max(1, tableElement.rowHeights[cell.row]);
             
-            // Draw selected cell border
+            // Adjust stroke position to avoid clipping
+            const halfBorder = selectionBorderWidth / 2;
             context.strokeRect(
-              cellX,
-              cellY,
-              tableElement.columnWidths[cell.column],
-              tableElement.rowHeights[cell.row],
+              cellX + halfBorder,
+              cellY + halfBorder,
+              cellWidth - selectionBorderWidth,
+              cellHeight - selectionBorderWidth
             );
           }
         }
         context.restore();
       }
-      
+
+      // Draw resize handles when table is selected
+      if (appState.selectedElementIds[tableElement.id]) {
+        context.save();
+        
+        // Style for resize handles (white like other Excalidraw handles)
+        const handleRadius = 4;
+        context.fillStyle = "#ffffff";
+        context.strokeStyle = appState.theme === "dark" ? "#ffffff" : "#000000";
+        context.lineWidth = 1;
+        
+        // Draw column resize handles (vertical)
+        let xOffset = 0;
+        for (let col = 1; col < tableElement.columns; col++) {
+          xOffset += tableElement.columnWidths[col - 1];
+          
+          // Draw handle at the middle of the column border
+          const handleY = tableElement.height / 2;
+          context.beginPath();
+          context.arc(xOffset, handleY, handleRadius, 0, 2 * Math.PI);
+          context.fill();
+          context.stroke();
+          
+          // Draw a vertical line indicator
+          context.save();
+          context.strokeStyle = appState.theme === "dark" ? "#ffffff" : "#000000";
+          context.setLineDash([2, 2]);
+          context.globalAlpha = 0.3;
+          context.beginPath();
+          context.moveTo(xOffset, handleRadius * 2);
+          context.lineTo(xOffset, tableElement.height - handleRadius * 2);
+          context.stroke();
+          context.restore();
+        }
+        
+        // Draw row resize handles (horizontal)
+        let yOffset = 0;
+        for (let row = 1; row < tableElement.rows; row++) {
+          yOffset += tableElement.rowHeights[row - 1];
+          
+          // Draw handle at the middle of the row border
+          const handleX = tableElement.width / 2;
+          context.beginPath();
+          context.arc(handleX, yOffset, handleRadius, 0, 2 * Math.PI);
+          context.fill();
+          context.stroke();
+          
+          // Draw a horizontal line indicator
+          context.save();
+          context.strokeStyle = appState.theme === "dark" ? "#ffffff" : "#000000";
+          context.setLineDash([2, 2]);
+          context.globalAlpha = 0.3;
+          context.beginPath();
+          context.moveTo(handleRadius * 2, yOffset);
+          context.lineTo(tableElement.width - handleRadius * 2, yOffset);
+          context.stroke();
+          context.restore();
+        }
+        
+        context.restore();
+      }
+
       context.restore();
       break;
     }

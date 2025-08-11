@@ -1,3 +1,6 @@
+// Import to register table actions
+import "./actionTable";
+
 export { actionDeleteSelected } from "./actionDeleteSelected";
 export {
   actionBringForward,
@@ -92,9 +95,6 @@ export { actionToggleLinearEditor } from "./actionLinearEditor";
 export { actionToggleSearchMenu } from "./actionToggleSearchMenu";
 
 export { actionToggleCropEditor } from "./actionCropEditor";
-
-// Import to register table actions
-import "./actionTable";
 
 export {
   actionInsertRowAbove,

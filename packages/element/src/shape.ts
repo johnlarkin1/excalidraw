@@ -855,7 +855,9 @@ const generateElementShape = (
             L ${element.width - roundedRectRadius} 0
             Q ${element.width} 0 ${element.width} ${roundedRectRadius}
             L ${element.width} ${element.height - roundedRectRadius}
-            Q ${element.width} ${element.height} ${element.width - roundedRectRadius} ${element.height}
+            Q ${element.width} ${element.height} ${
+            element.width - roundedRectRadius
+          } ${element.height}
             L ${roundedRectRadius} ${element.height}
             Q 0 ${element.height} 0 ${element.height - roundedRectRadius}
             L 0 ${roundedRectRadius}

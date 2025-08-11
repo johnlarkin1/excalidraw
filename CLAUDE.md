@@ -66,7 +66,7 @@ yarn rm:node_modules         # Remove all node_modules
 ### Package Dependencies
 
 - **@excalidraw/common** - Shared utilities, constants, types
-- **@excalidraw/math** - Mathematical utilities (Point type, geometry)  
+- **@excalidraw/math** - Mathematical utilities (Point type, geometry)
 - **@excalidraw/element** - Element manipulation, rendering, scene management
 - **@excalidraw/utils** - Export utilities, shape helpers
 - **@excalidraw/excalidraw** - Main React component library (depends on all above)
@@ -81,6 +81,7 @@ yarn rm:node_modules         # Remove all node_modules
 ## Code Standards (from .github/copilot-instructions.md)
 
 ### TypeScript Guidelines
+
 - Use TypeScript for all new code
 - Prefer implementations without allocation for performance
 - Trade RAM usage for less CPU cycles when possible
@@ -88,20 +89,24 @@ yarn rm:node_modules         # Remove all node_modules
 - Use optional chaining (?.) and nullish coalescing (??) operators
 
 ### React Guidelines
+
 - Use functional components with hooks
 - Follow React hooks rules (no conditional hooks)
 - Keep components small and focused
 - Use CSS modules for component styling
 
 ### Naming Conventions
+
 - PascalCase for component names, interfaces, and type aliases
 - camelCase for variables, functions, and methods
 - ALL_CAPS for constants
 
 ### Math Code
+
 - Always use the Point type from `packages/math/src/types.ts` instead of `{ x, y }`
 - Include `packages/math/src/types.ts` in context when writing math-related code
 
 ### Testing
+
 - Always attempt to fix test issues
 - Run `yarn test:app` after modifications to verify tests pass

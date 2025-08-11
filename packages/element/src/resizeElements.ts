@@ -52,9 +52,14 @@ import {
   isImageElement,
   isLinearElement,
   isTextElement,
+  isTableElement,
 } from "./typeChecks";
 
 import { isInGroup } from "./groups";
+import {
+  MIN_TABLE_CELL_WIDTH,
+  MIN_TABLE_CELL_HEIGHT,
+} from "./newElement";
 
 import type { Scene } from "./Scene";
 
@@ -782,6 +787,16 @@ export const resizeSingleElement = (
     );
   }
 
+  // Prevent table inversion by enforcing minimum dimensions
+  if (isTableElement(latestElement) && isTableElement(origElement)) {
+    const minTableWidth = latestElement.columns * MIN_TABLE_CELL_WIDTH;
+    const minTableHeight = latestElement.rows * MIN_TABLE_CELL_HEIGHT;
+    
+    // Enforce minimum dimensions to prevent inversion
+    nextWidth = Math.max(Math.abs(nextWidth), minTableWidth) * Math.sign(nextWidth || 1);
+    nextHeight = Math.max(Math.abs(nextHeight), minTableHeight) * Math.sign(nextHeight || 1);
+  }
+
   // flipping
   if (nextWidth < 0) {
     newOrigin.x = newOrigin.x + nextWidth;
@@ -830,6 +845,27 @@ export const resizeSingleElement = (
       informMutation: shouldInformMutation,
       isDragging: false,
     });
+
+    // Handle table-specific dimension scaling
+    if (isTableElement(latestElement) && isTableElement(origElement)) {
+      const scaleX = Math.abs(nextWidth) / origElement.width;
+      const scaleY = Math.abs(nextHeight) / origElement.height;
+      
+      const newColumnWidths = origElement.columnWidths.map(width => 
+        Math.max(width * scaleX, MIN_TABLE_CELL_WIDTH)
+      );
+      const newRowHeights = origElement.rowHeights.map(height => 
+        Math.max(height * scaleY, MIN_TABLE_CELL_HEIGHT)
+      );
+      
+      scene.mutateElement(latestElement, {
+        columnWidths: newColumnWidths,
+        rowHeights: newRowHeights,
+      }, {
+        informMutation: false, // already informed above
+        isDragging: false,
+      });
+    }
 
     if (boundTextElement && boundTextFont != null) {
       scene.mutateElement(boundTextElement, {

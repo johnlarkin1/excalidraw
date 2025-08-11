@@ -209,6 +209,7 @@ export type StaticCanvasAppState = Readonly<
     croppingElementId: AppState["croppingElementId"];
     // Table editing
     selectedTableCells: AppState["selectedTableCells"];
+    resizingTableElement: AppState["resizingTableElement"];
   }
 >;
 
@@ -444,6 +445,15 @@ export interface AppState {
   selectedTableCells: {
     elementId: ExcalidrawElement["id"];
     cells: readonly { row: number; column: number }[];
+  } | null;
+  /** table resizing state */
+  resizingTableElement: {
+    elementId: ExcalidrawElement["id"];
+    handle: {
+      type: "row" | "column";
+      index: number;
+      cursor: "ns-resize" | "ew-resize";
+    };
   } | null;
 
   /** null if no search matches found / search closed */
@@ -811,6 +821,22 @@ export type PointerDownState = Readonly<{
   };
   boxSelection: {
     hasOccurred: boolean;
+  };
+  tableResize: {
+    // Handle when resizing table rows/columns, set on pointer down
+    isResizing: boolean;
+    // The table element being resized  
+    elementId: ExcalidrawElement["id"] | null;
+    // Type and index of handle being resized
+    handle: {
+      type: "row" | "column" | null;
+      index: number;
+    };
+    // Initial dimensions for calculating deltas
+    initialDimensions: {
+      columnWidths: readonly number[];
+      rowHeights: readonly number[];
+    };
   };
 }>;
 
